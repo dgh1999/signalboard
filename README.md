@@ -1,10 +1,10 @@
 # Signalboard
 
-A self-hostable feedback board, public roadmap and changelog for software products.
+A free, self-hostable feedback board, public roadmap and changelog for software products.
 
-Customers post ideas and vote. Your team triages, replies and changes status. The roadmap builds itself from those statuses, the changelog announces what shipped, and everyone who voted for an idea gets an email when it moves. It runs as one Node.js process with one SQLite file, so it is cheap to host and easy to run on your own server.
+Customers post ideas and vote. Your team triages, replies and changes status. The roadmap builds itself from those statuses, the changelog announces what shipped, and everyone who voted for an idea gets an email when it moves. It runs as one Node.js process with one SQLite file, so it is straightforward to run on your own server.
 
-**Why:** most hosted feedback tools charge per end user who votes or comments, so the bill grows as the board gets used. Signalboard is priced per workspace (or self-hosted), with unlimited end users.
+It is free to use and self-host, with unlimited voters and commenters. Set `SELF_HOSTED=1` to unlock every feature on your own server.
 
 ![Public feedback board](docs/screenshots/board.png)
 
@@ -22,11 +22,9 @@ Customers post ideas and vote. Your team triages, replies and changes status. Th
 - **Embeddable widget:** one script tag adds a Feedback button that opens the board in a slide-over.
 - **Signed user identification:** pass an HMAC of the user's email so votes are tied to real accounts without a second login. Also enables private boards.
 - **REST API:** create and update posts, add votes and comments, publish changelog entries, with hashed bearer keys.
-- **Team admin:** workspaces, multiple admins, owner-only billing and deletion.
-- **Optional billing:** Stripe Checkout, Billing Portal and a signature-verified webhook, without the Stripe SDK.
+- **Team admin:** workspaces, multiple admins, and owner-only deletion.
 - **CSV export** with spreadsheet formula-injection protection.
 - **Self-hosted mode:** `SELF_HOSTED=1` unlocks every feature; `ALLOW_SIGNUP=0` closes signups after the first account.
-- **Plans:** in hosted mode, boards, admins, notifications, the API and identification are gated by plan (Free, Pro, Business), defined in `src/plans.js`.
 - **Security:** scrypt password hashing, hashed session and API tokens, CSRF on every write, strict CSP, clickjacking protection, auto-escaping templates, and rate limits on auth, public writes and the API.
 
 ## Tech stack
@@ -58,7 +56,7 @@ cp .env.example .env   # set APP_SECRET and BASE_URL
 docker compose up -d --build
 ```
 
-See [docs/DEPLOY.md](docs/DEPLOY.md) for hosting, email, billing and backups.
+See [docs/DEPLOY.md](docs/DEPLOY.md) for hosting, email, optional billing and backups.
 
 ## Configuration
 
@@ -66,16 +64,16 @@ All configuration is via environment variables. See [.env.example](.env.example)
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `BASE_URL` | `http://localhost:3000` | Public URL, used in emails, widget and Stripe redirects. `https://` turns on secure cookies. |
+| `BASE_URL` | `http://localhost:3000` | Public URL, used in emails and the widget. `https://` turns on secure cookies. |
 | `APP_SECRET` | random in dev | Required in production. Signs visitor CSRF tokens. |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Listen address. |
 | `DATABASE_PATH` | `./data/signalboard.db` | SQLite file (WAL mode). Back this up. |
 | `TRUST_PROXY` | `0` | Set to `1` behind a reverse proxy so rate limits use `X-Forwarded-For`. |
-| `SELF_HOSTED` | `0` | `1` unlocks every feature for every workspace. |
+| `SELF_HOSTED` | `0` | Set to `1` when self-hosting, to unlock every feature for every workspace. |
 | `ALLOW_SIGNUP` | `1` | `0` allows only the first account to sign up. |
 | `MAIL_TRANSPORT` | `log` | `log`, `resend` or `none`. |
 | `MAIL_FROM`, `RESEND_API_KEY` | | Sender and API key for Resend. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_BUSINESS` | | Enable hosted billing. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_BUSINESS` | | Optional. Only needed if you want billing on a multi-tenant install. |
 
 ## Embedding the widget
 
@@ -131,9 +129,9 @@ src/
   app.js           request pipeline: static files, sessions, routing, errors, security headers
   config.js        environment configuration
   db.js            SQLite (node:sqlite) connection, migrations, transactions
-  store.js         data access and business rules (plan limits, merges, notifications)
-  plans.js         plan catalogue, statuses
-  billing.js       Stripe Checkout / Portal / webhook verification
+  store.js         data access and business rules (merges, notifications)
+  plans.js         feature flags and statuses
+  billing.js       optional Stripe Checkout / Portal / webhook verification
   mailer.js        outbox delivery (log or Resend)
   security.js      hashing, tokens, rate limiting, validation
   html.js          auto-escaping templates, safe Markdown
@@ -144,12 +142,12 @@ public/            style.css, app.js (progressive enhancement), widget.js
 test/              node:test suites (unit, store, full HTTP)
 ```
 
-Design choices: a single process and a single SQLite file keep hosting cheap (a $5 VPS handles thousands of boards) and make self-hosting trivial. Pages are server-rendered and work without JavaScript; `public/app.js` only adds in-place voting, duplicate suggestions and confirmations.
+Design choices: a single process and a single SQLite file keep self-hosting simple (a $5 VPS handles thousands of boards). Pages are server-rendered and work without JavaScript; `public/app.js` only adds in-place voting, duplicate suggestions and confirmations.
 
 ## Project status
 
 Early-stage MVP (v0.1). The core features above are implemented and covered by tests, and the app runs locally and in Docker. There is no public hosted instance yet. Planned next: CSV and Canny import, custom domains per workspace, Slack and Discord notifications, and issue-tracker linking.
 
-## License
+## Licence
 
-Proprietary, source-available. See [LICENSE.md](LICENSE.md).
+See [LICENSE.md](LICENSE.md).
