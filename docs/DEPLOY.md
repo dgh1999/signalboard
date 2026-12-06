@@ -1,6 +1,6 @@
 # Deployment guide
 
-Signalboard is one Node.js process plus one SQLite file. Any host that keeps a persistent disk works. Nothing here has been deployed yet: each option below costs money or needs an account, so pick one when you are ready.
+Signalboard is one Node.js process plus one SQLite file. Any host that keeps a persistent disk works.
 
 ## Requirements
 
@@ -50,7 +50,13 @@ Set `MAIL_TRANSPORT=resend`, `RESEND_API_KEY` and a verified `MAIL_FROM` domain.
 
 ## Billing
 
-See [PRICING.md](PRICING.md#setting-it-up-in-stripe). Use Stripe test mode first: the webhook can be exercised locally with `stripe listen --forward-to localhost:3000/billing/webhook`.
+Billing is optional and only needed for a hosted, multi-tenant install. Self-hosted installs can skip it and set `SELF_HOSTED=1`.
+
+1. In Stripe, create a Pro and a Business product, each with a monthly recurring price, and put the price IDs in `STRIPE_PRICE_PRO` and `STRIPE_PRICE_BUSINESS`.
+2. Add a webhook endpoint at `https://<your-domain>/billing/webhook` for `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`, and put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+3. Enable the Customer Portal so customers can change plans and cancel.
+
+Use Stripe test mode first: the webhook can be exercised locally with `stripe listen --forward-to localhost:3000/billing/webhook`.
 
 ## Backups
 
@@ -62,9 +68,9 @@ sqlite3 /data/signalboard.db ".backup '/backups/signalboard-$(date +%F).db'"
 
 Run it nightly from cron and copy the file off the server (for example with `rclone` to object storage). [Litestream](https://litestream.io) gives continuous replication if you want it.
 
-## Self-hosted customers
+## Self-hosted mode
 
-Give buyers the repository (or the Docker image) and tell them to set:
+For a single-organisation install, set:
 
 ```
 SELF_HOSTED=1

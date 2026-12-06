@@ -1,7 +1,25 @@
+# Dependencies
 node_modules/
+
+# Local data
 data/
 *.db
 *.db-wal
 *.db-shm
+
+# Environment
 .env
+.env.*
+!.env.example
+
+# Logs and coverage
+*.log
+npm-debug.log*
+coverage/
+
+# OS and editor files
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

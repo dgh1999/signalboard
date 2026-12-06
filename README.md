@@ -1,42 +1,55 @@
 # Signalboard
 
-**Customer feedback boards, a public roadmap and a changelog, with flat pricing and unlimited end users.**
+A self-hostable feedback board, public roadmap and changelog for software products.
 
-Signalboard is a self-hostable alternative to per-tracked-user feedback tools such as Canny. Customers post ideas and vote, your team prioritises and replies, the roadmap updates itself from post status, and everyone who voted gets an email when their idea ships.
+Customers post ideas and vote. Your team triages, replies and changes status. The roadmap builds itself from those statuses, the changelog announces what shipped, and everyone who voted for an idea gets an email when it moves. It runs as one Node.js process with one SQLite file, so it is cheap to host and easy to run on your own server.
 
-![Public board](docs/screenshots/board.png)
+**Why:** most hosted feedback tools charge per end user who votes or comments, so the bill grows as the board gets used. Signalboard is priced per workspace (or self-hosted), with unlimited end users.
+
+![Public feedback board](docs/screenshots/board.png)
 
 | Admin dashboard | Public roadmap |
 | --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Roadmap](docs/screenshots/roadmap.png) |
+| ![Admin dashboard](docs/screenshots/dashboard.png) | ![Public roadmap](docs/screenshots/roadmap.png) |
 
 ## Features
 
-- **Feedback boards**: posting, upvoting (anonymous or with email), comments, search, sort by trending / top / newest, status filters, multiple boards per workspace.
-- **Duplicate handling**: live "similar ideas" suggestions while typing, plus admin merge that combines votes without double counting.
-- **Public roadmap**: Planned, In progress and Shipped columns generated from post status.
-- **Changelog**: Markdown entries with tags (new, improved, fixed), drafts, a public page and an RSS feed.
-- **Close the loop**: status changes email every voter who left an email (Pro and Business). Delivery runs through a durable outbox with retries.
-- **Embeddable widget**: one script tag adds a Feedback button that opens the board in a slide-over (`window.Signalboard.open()` for custom triggers).
-- **Signed user identification** (Business): pass an HMAC of the user's email so votes are tied to real accounts without a second login. Also unlocks private boards for those users.
-- **REST API** (Business): create and update posts, add votes and comments, publish changelog entries. Bearer API keys, hashed at rest.
-- **Team admin**: workspaces, multiple admins with plan-based limits, owner-only billing and deletion.
-- **Billing**: Stripe Checkout, Billing Portal and a signature-verified webhook that keeps plans in sync. No Stripe SDK needed.
-- **Exports**: CSV export with spreadsheet formula-injection protection.
-- **Self-hosted mode**: `SELF_HOSTED=1` unlocks every feature; `ALLOW_SIGNUP=0` closes signups after the first account.
-- **Security**: scrypt password hashing, hashed session and API tokens, CSRF on every write, strict CSP, clickjacking protection (except the opt-in embed view), auto-escaping templates, rate limiting on auth, public writes and the API.
+- **Feedback boards:** post, upvote (anonymous or with email), comment, search, sort by trending, top or newest, filter by status, multiple boards per workspace.
+- **Duplicate handling:** "similar ideas" suggestions while typing, and admin merge that combines votes without double counting.
+- **Public roadmap:** Planned, In progress and Shipped columns generated from post status.
+- **Changelog:** Markdown entries tagged new, improved or fixed, with drafts, a public page and an RSS feed.
+- **Voter notifications:** status changes email every voter who left an address, delivered through a durable outbox with retries.
+- **Embeddable widget:** one script tag adds a Feedback button that opens the board in a slide-over.
+- **Signed user identification:** pass an HMAC of the user's email so votes are tied to real accounts without a second login. Also enables private boards.
+- **REST API:** create and update posts, add votes and comments, publish changelog entries, with hashed bearer keys.
+- **Team admin:** workspaces, multiple admins, owner-only billing and deletion.
+- **Optional billing:** Stripe Checkout, Billing Portal and a signature-verified webhook, without the Stripe SDK.
+- **CSV export** with spreadsheet formula-injection protection.
+- **Self-hosted mode:** `SELF_HOSTED=1` unlocks every feature; `ALLOW_SIGNUP=0` closes signups after the first account.
+- **Plans:** in hosted mode, boards, admins, notifications, the API and identification are gated by plan (Free, Pro, Business), defined in `src/plans.js`.
+- **Security:** scrypt password hashing, hashed session and API tokens, CSRF on every write, strict CSP, clickjacking protection, auto-escaping templates, and rate limits on auth, public writes and the API.
 
-## Quick start
+## Tech stack
 
-Requires Node.js 22.5 or newer. There are **no npm dependencies** and no build step.
+- Node.js 22.5+ with the built-in `node:sqlite` module (SQLite in WAL mode)
+- Server-rendered HTML with small progressive-enhancement scripts; pages work without JavaScript
+- No npm dependencies and no build step
+- Tests with `node:test` (unit, data layer and end-to-end HTTP)
+- Docker image and GitHub Actions CI
+
+## Run locally
+
+Requires Node.js 22.5 or newer.
 
 ```bash
-npm test          # 36 unit, data-layer and end-to-end HTTP tests
-npm run seed      # optional: demo account demo@signalboard.local / demo-password
+git clone https://github.com/dgh1999/signalboard.git
+cd signalboard
+npm test          # 36 tests
+npm run seed      # optional: demo workspace, login demo@signalboard.local / demo-password
 npm start         # http://localhost:3000
 ```
 
-Then open http://localhost:3000, create an account, and share `http://localhost:3000/b/<your-workspace>`.
+Open http://localhost:3000 and create an account, or log in with the demo account and visit the public board at http://localhost:3000/b/demo.
 
 With Docker:
 
@@ -44,6 +57,8 @@ With Docker:
 cp .env.example .env   # set APP_SECRET and BASE_URL
 docker compose up -d --build
 ```
+
+See [docs/DEPLOY.md](docs/DEPLOY.md) for hosting, email, billing and backups.
 
 ## Configuration
 
@@ -70,7 +85,7 @@ All configuration is via environment variables. See [.env.example](.env.example)
 
 Options: `data-position="left"`, `data-label="Ideas"`, `data-button="false"` (then call `Signalboard.open()`, `Signalboard.openRoadmap()` or `Signalboard.openChangelog()`).
 
-**Signed identification (Business).** Compute on your server, never in the browser:
+**Signed identification.** Compute on your server, never in the browser:
 
 ```js
 const signature = crypto.createHmac('sha256', IDENTIFY_SECRET).update(user.email.toLowerCase()).digest('hex');
@@ -83,7 +98,7 @@ const signature = crypto.createHmac('sha256', IDENTIFY_SECRET).update(user.email
 
 The secret is in workspace Settings. Embedded boards on HTTPS use `SameSite=None; Secure` cookies so they work inside third-party iframes.
 
-## REST API (Business plan)
+## REST API
 
 Authenticate with `Authorization: Bearer sb_…` (create keys in Settings). JSON in, JSON out. 120 requests per minute per workspace.
 
@@ -131,14 +146,10 @@ test/              node:test suites (unit, store, full HTTP)
 
 Design choices: a single process and a single SQLite file keep hosting cheap (a $5 VPS handles thousands of boards) and make self-hosting trivial. Pages are server-rendered and work without JavaScript; `public/app.js` only adds in-place voting, duplicate suggestions and confirmations.
 
-## Business documents
+## Project status
 
-- [Market research and positioning](docs/MARKET.md)
-- [Pricing plan](docs/PRICING.md)
-- [Landing page copy](docs/LANDING_COPY.md)
-- [Deployment guide](docs/DEPLOY.md)
-- [Launch and sales plan](docs/LAUNCH_PLAN.md)
+Early-stage MVP (v0.1). The core features above are implemented and covered by tests, and the app runs locally and in Docker. There is no public hosted instance yet. Planned next: CSV and Canny import, custom domains per workspace, Slack and Discord notifications, and issue-tracker linking.
 
 ## License
 
-Proprietary. See [LICENSE.md](LICENSE.md).
+Proprietary, source-available. See [LICENSE.md](LICENSE.md).
