@@ -48,7 +48,7 @@ export function appPage(ctx, { title, body, workspace = null, active = '' }) {
         <a href="/b/${workspace.slug}" target="_blank" class="ext">View public board ↗</a>
       </nav>`
     : '';
-  return html`${head({ title: `${title} · Signalboard`, description: 'Collect feedback, share your roadmap and announce what shipped.' })}
+  return html`${head({ title: `${title} · Signalboard`, description: 'Collect feedback, share a public kanban and announce what shipped.' })}
 <body class="app">
 <header class="topbar">
   <div class="wrap row">
@@ -62,7 +62,7 @@ export function appPage(ctx, { title, body, workspace = null, active = '' }) {
   ${workspace ? html`<div class="wrap">${nav}</div>` : ''}
 </header>
 <main class="wrap">${flash(ctx)}${body}</main>
-<footer class="wrap footer muted small">Signalboard · feedback, roadmap and changelog in one place</footer>
+<footer class="wrap footer muted small">Signalboard · feedback, kanban and changelog in one place</footer>
 <script src="/static/app.js" defer></script>
 </body></html>`;
 }
@@ -74,7 +74,7 @@ export function boardPage(ctx, { workspace, title, body, active = 'feedback', sh
   const suffix = embed ? '?embed=1' : '';
   const tabs = [
     ['feedback', 'Feedback', base],
-    ['roadmap', 'Roadmap', `${base}/roadmap`],
+    ['kanban', 'Kanban', `${base}/kanban`],
     ['changelog', 'Changelog', `${base}/changelog`],
   ];
   const voter = ctx.voter;

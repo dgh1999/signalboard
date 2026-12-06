@@ -1,7 +1,7 @@
 import { HttpError } from '../http.js';
 import { planFor, ROADMAP_STATUSES } from '../plans.js';
 import { hmac, safeEqual } from '../security.js';
-import { boardIndexPage, postPage, roadmapPage, changelogPage, changelogRss, privateBoardPage } from '../views/board.js';
+import { boardIndexPage, postPage, kanbanPage, changelogPage, changelogRss, privateBoardPage } from '../views/board.js';
 
 const PAGE_SIZE = 30;
 
@@ -155,12 +155,17 @@ export function registerPublicRoutes(router, h) {
     }
   });
 
-  router.get('/b/:ws/roadmap', loadBoard, (ctx) => {
+  router.get('/b/:ws/kanban', loadBoard, (ctx) => {
     const ws = ctx.workspace;
     const { posts } = store.listPosts({ workspaceId: ws.id, statuses: ROADMAP_STATUSES, sort: 'top', limit: 200 });
     const columns = {};
     for (const p of posts) (columns[p.status] ||= []).push(p);
-    ctx.res.html(roadmapPage(ctx, { workspace: ws, columns, showBranding: ctx.showBranding }));
+    ctx.res.html(kanbanPage(ctx, { workspace: ws, columns, showBranding: ctx.showBranding }));
+  });
+
+  router.get('/b/:ws/roadmap', (ctx) => {
+    const qs = ctx.query.toString();
+    ctx.res.redirect(`/b/${ctx.params.ws}/kanban${qs ? `?${qs}` : ''}`);
   });
 
   router.get('/b/:ws/changelog', loadBoard, (ctx) => {

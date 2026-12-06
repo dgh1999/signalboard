@@ -1,22 +1,22 @@
 # Signalboard
 
-A free, self-hostable feedback board, public roadmap and changelog for software products.
+A free, self-hostable feedback board, public kanban and changelog for software products.
 
-Customers post ideas and vote. Your team triages, replies and changes status. The roadmap builds itself from those statuses, the changelog announces what shipped, and everyone who voted for an idea gets an email when it moves. It runs as one Node.js process with one SQLite file, so it is straightforward to run on your own server.
+Customers post ideas and vote. Your team triages, replies and changes status. The kanban board builds itself from those statuses, the changelog announces what shipped, and everyone who voted for an idea gets an email when it moves. It runs as one Node.js process with one SQLite file, so it is straightforward to run on your own server.
 
 It is free to use and self-host, with unlimited voters and commenters. Every feature is unlocked; no paid plan or licence key is required.
 
 ![Public feedback board](docs/screenshots/board.png)
 
-| Admin dashboard | Public roadmap |
+| Admin dashboard | Public kanban |
 | --- | --- |
-| ![Admin dashboard](docs/screenshots/dashboard.png) | ![Public roadmap](docs/screenshots/roadmap.png) |
+| ![Admin dashboard](docs/screenshots/dashboard.png) | ![Public kanban](docs/screenshots/kanban.png) |
 
 ## Features
 
 - **Feedback boards:** post, upvote (anonymous or with email), comment, search, sort by trending, top or newest, filter by status, multiple boards per workspace.
 - **Duplicate handling:** "similar ideas" suggestions while typing, and admin merge that combines votes without double counting.
-- **Public roadmap:** Planned, In progress and Shipped columns generated from post status.
+- **Public kanban:** Planned, In progress and Shipped columns generated from post status.
 - **Changelog:** Markdown entries tagged new, improved or fixed, with drafts, a public page and an RSS feed.
 - **Voter notifications:** status changes email every voter who left an address, delivered through a durable outbox with retries.
 - **Embeddable widget:** one script tag adds a Feedback button that opens the board in a slide-over.
@@ -80,7 +80,7 @@ All configuration is via environment variables. See [.env.example](.env.example)
 <script src="https://feedback.example.com/widget.js" data-workspace="acme" async></script>
 ```
 
-Options: `data-position="left"`, `data-label="Ideas"`, `data-button="false"` (then call `Signalboard.open()`, `Signalboard.openRoadmap()` or `Signalboard.openChangelog()`).
+Options: `data-position="left"`, `data-label="Ideas"`, `data-button="false"` (then call `Signalboard.open()`, `Signalboard.openKanban()` or `Signalboard.openChangelog()`).
 
 **Signed identification.** Compute on your server, never in the browser:
 

@@ -1,7 +1,7 @@
 {
   "name": "signalboard",
   "version": "0.1.0",
-  "description": "Free, self-hostable customer feedback board, public roadmap and changelog.",
+  "description": "Free, self-hostable customer feedback board, public kanban and changelog.",
   "type": "module",
   "main": "src/server.js",
   "engines": {

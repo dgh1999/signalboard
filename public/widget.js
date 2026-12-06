@@ -87,7 +87,8 @@
 
   window.Signalboard = {
     open: function () { open(); },
-    openRoadmap: function () { open('/roadmap'); },
+    openKanban: function () { open('/kanban'); },
+    openRoadmap: function () { open('/kanban'); },
     openChangelog: function () { open('/changelog'); },
     close: close,
   };

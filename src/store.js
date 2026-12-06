@@ -14,7 +14,7 @@ import { escapeHtml } from './html.js';
 
 const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 const RESET_TTL_MS = 60 * 60 * 1000;
-const RESERVED_SLUGS = new Set(['app', 'api', 'admin', 'b', 'login', 'signup', 'logout', 'pricing', 'static', 'widget', 'www']);
+const RESERVED_SLUGS = new Set(['app', 'api', 'admin', 'b', 'login', 'signup', 'logout', 'pricing', 'kanban', 'roadmap', 'static', 'widget', 'www']);
 
 const plain = (row) => (row ? { ...row } : row);
 const all = (rows) => rows.map((r) => ({ ...r }));

@@ -125,7 +125,7 @@ export function postPage(ctx, { workspace, post, comments, mergedTarget, error, 
   return boardPage(ctx, { workspace, title: post.title, body, showBranding });
 }
 
-export function roadmapPage(ctx, { workspace, columns, showBranding }) {
+export function kanbanPage(ctx, { workspace, columns, showBranding }) {
   const base = `/b/${workspace.slug}`;
   const body = html`<div class="roadmap">
     ${ROADMAP_STATUSES.map((id) => {
@@ -144,7 +144,7 @@ export function roadmapPage(ctx, { workspace, columns, showBranding }) {
       </section>`;
     })}
   </div>`;
-  return boardPage(ctx, { workspace, title: 'Roadmap', body, active: 'roadmap', showBranding });
+  return boardPage(ctx, { workspace, title: 'Kanban', body, active: 'kanban', showBranding });
 }
 
 export function changelogPage(ctx, { workspace, entries, showBranding }) {

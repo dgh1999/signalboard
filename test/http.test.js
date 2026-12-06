@@ -70,7 +70,7 @@ test('workspace isolation: other users cannot see or change a workspace', async 
   assert.equal(app.store.getWorkspace(ws.id).name, 'Acme App');
 });
 
-test('public board: post, duplicate check, vote toggle, comment, roadmap and changelog', async (t) => {
+test('public board: post, duplicate check, vote toggle, comment, kanban and changelog', async (t) => {
   const app = await startApp();
   t.after(app.close);
   const { ws } = await signup(app);
@@ -121,10 +121,18 @@ test('public board: post, duplicate check, vote toggle, comment, roadmap and cha
   await anon.post(`${postUrl}/comments`, { _csrf: anonCsrf, body: 'Yes!', email: 'anon@example.com' });
   assert.equal(app.store.listComments(postId).length, 1);
 
-  // Roadmap shows planned items only.
+  // Kanban shows planned items only. The old /roadmap URL redirects.
   app.store.updatePostStatus(ws, app.store.getPost(ws.id, postId), 'planned');
-  const roadmap = await anon.get(`/b/${ws.slug}/roadmap`);
-  assert.match(roadmap.text, /Planned[\s\S]*Dark mode please/);
+  const redirected = await anon.get(`/b/${ws.slug}/roadmap`);
+  assert.equal(redirected.status, 303);
+  assert.equal(redirected.location, `/b/${ws.slug}/kanban`);
+  const kanban = await anon.get(`/b/${ws.slug}/kanban`);
+  assert.equal(kanban.status, 200);
+  assert.match(kanban.text, />Kanban</);
+  assert.match(kanban.text, /Planned[\s\S]*Dark mode please/);
+  const embedRedirect = await anon.get(`/b/${ws.slug}/roadmap?embed=1`);
+  assert.equal(embedRedirect.status, 303);
+  assert.equal(embedRedirect.location, `/b/${ws.slug}/kanban?embed=1`);
 
   // Changelog and RSS.
   app.store.saveChangelog(ws.id, { title: 'Dark mode shipped', body: '**Finally**', publish: true });
@@ -148,7 +156,7 @@ test('embed mode can be framed and keeps embed links', async (t) => {
   assert.match(res.headers.get('content-security-policy'), /frame-ancestors \*/);
   assert.equal(res.headers.get('x-frame-options'), null);
   assert.match(res.text, /body class="board embed"/);
-  assert.match(res.text, /href="\/b\/acme-app\/roadmap\?embed=1"/);
+  assert.match(res.text, /href="\/b\/acme-app\/kanban\?embed=1"/);
 });
 
 test('admin: manage posts, boards, changelog, settings and members', async (t) => {
