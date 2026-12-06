@@ -50,13 +50,7 @@ Set `MAIL_TRANSPORT=resend`, `RESEND_API_KEY` and a verified `MAIL_FROM` domain.
 
 ## Billing
 
-Billing is optional and only needed for a hosted, multi-tenant install. Self-hosted installs can skip it and set `SELF_HOSTED=1`.
-
-1. In Stripe, create a Pro and a Business product, each with a monthly recurring price, and put the price IDs in `STRIPE_PRICE_PRO` and `STRIPE_PRICE_BUSINESS`.
-2. Add a webhook endpoint at `https://<your-domain>/billing/webhook` for `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`, and put its signing secret in `STRIPE_WEBHOOK_SECRET`.
-3. Enable the Customer Portal so customers can change plans and cancel.
-
-Use Stripe test mode first: the webhook can be exercised locally with `stripe listen --forward-to localhost:3000/billing/webhook`.
+Every feature is unlocked. The Stripe checkout and webhook handlers are still in the codebase but stay off unless you set the Stripe environment variables. Most installs can ignore them.
 
 ## Backups
 
@@ -68,14 +62,9 @@ sqlite3 /data/signalboard.db ".backup '/backups/signalboard-$(date +%F).db'"
 
 Run it nightly from cron and copy the file off the server (for example with `rclone` to object storage). [Litestream](https://litestream.io) gives continuous replication if you want it.
 
-## Self-hosted mode
+## Closing signups
 
-For a single-organisation install, set:
-
-```
-SELF_HOSTED=1
-ALLOW_SIGNUP=0   # after creating their own account
-```
+After creating the first account, set `ALLOW_SIGNUP=0` to stop further public registrations.
 
 ## Upgrades
 

@@ -15,9 +15,9 @@ export function loadConfig(overrides = {}) {
     databasePath: env.DATABASE_PATH || './data/signalboard.db',
     // Used to sign CSRF tokens for visitors. Must be stable across restarts in production.
     appSecret: env.APP_SECRET || '',
-    // When true every workspace gets every feature (self-hosted license).
-    selfHosted: env.SELF_HOSTED === '1' || env.SELF_HOSTED === 'true',
-    // Disable public signups on self-hosted installs after the first account exists.
+    // Deprecated: every install now has every feature. Kept so older env files still load.
+    selfHosted: true,
+    // Disable public signups after the first account exists.
     allowSignup: env.ALLOW_SIGNUP !== '0',
     mail: {
       transport: env.MAIL_TRANSPORT || 'log', // log | resend | none

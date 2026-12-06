@@ -1,50 +1,29 @@
 /**
- * Plan catalogue. Pricing is flat per workspace: end users (voters) are always unlimited.
+ * Every workspace has every feature. There are no paid plans or usage limits.
  * Limits use Infinity for "unlimited".
  */
-export const PLANS = {
-  free: {
-    id: 'free',
-    name: 'Free',
-    priceMonthly: 0,
-    boards: 1,
-    admins: 1,
-    branding: true,
-    emailNotifications: false,
-    csvExport: false,
-    api: false,
-    identify: false,
-    privateBoard: false,
-  },
-  pro: {
-    id: 'pro',
-    name: 'Pro',
-    priceMonthly: 19,
-    boards: Infinity,
-    admins: 3,
-    branding: false,
-    emailNotifications: true,
-    csvExport: true,
-    api: false,
-    identify: false,
-    privateBoard: true,
-  },
-  business: {
-    id: 'business',
-    name: 'Business',
-    priceMonthly: 49,
-    boards: Infinity,
-    admins: Infinity,
-    branding: false,
-    emailNotifications: true,
-    csvExport: true,
-    api: true,
-    identify: true,
-    privateBoard: true,
-  },
+export const PLAN = {
+  id: 'free',
+  name: 'Free',
+  priceMonthly: 0,
+  boards: Infinity,
+  admins: Infinity,
+  branding: false,
+  emailNotifications: true,
+  csvExport: true,
+  api: true,
+  identify: true,
+  privateBoard: true,
 };
 
-export const SELF_HOSTED_PLAN = { ...PLANS.business, id: 'self-hosted', name: 'Self-hosted' };
+// Kept so existing workspaces and the optional Stripe webhook can still store a plan name.
+export const PLANS = {
+  free: PLAN,
+  pro: { ...PLAN, id: 'pro', name: 'Pro' },
+  business: { ...PLAN, id: 'business', name: 'Business' },
+};
+
+export const SELF_HOSTED_PLAN = { ...PLAN, id: 'self-hosted', name: 'Self-hosted' };
 
 export const STATUSES = [
   { id: 'open', label: 'Open', color: '#64748b' },
@@ -60,11 +39,10 @@ export const statusInfo = (id) => STATUSES.find((s) => s.id === id) || STATUSES[
 
 export const CHANGELOG_TAGS = ['new', 'improved', 'fixed'];
 
-export function planFor(workspace, config) {
-  if (config?.selfHosted) return SELF_HOSTED_PLAN;
-  return PLANS[workspace?.plan] || PLANS.free;
+export function planFor() {
+  return PLAN;
 }
 
-export function canUse(workspace, config, feature) {
-  return Boolean(planFor(workspace, config)[feature]);
+export function canUse(_workspace, _config, feature) {
+  return Boolean(PLAN[feature]);
 }

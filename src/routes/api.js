@@ -1,7 +1,7 @@
 import { HttpError } from '../http.js';
-import { planFor, STATUS_IDS } from '../plans.js';
+import { STATUS_IDS } from '../plans.js';
 
-/** Public REST API (Business plan). Authenticate with `Authorization: Bearer sb_...`. */
+/** Public REST API. Authenticate with `Authorization: Bearer sb_...`. */
 export function registerApiRoutes(router, h) {
   const { store, config } = h;
 
@@ -10,7 +10,6 @@ export function registerApiRoutes(router, h) {
     const key = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     const ws = store.workspaceForApiKey(key);
     if (!ws) throw new HttpError(401, 'Missing or invalid API key.');
-    if (!planFor(ws, config).api) throw new HttpError(402, 'The REST API requires the Business plan.');
     h.rateLimit(ctx, h.limits.api, `api:${ws.id}`);
     ctx.workspace = ws;
   };

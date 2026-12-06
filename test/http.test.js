@@ -12,10 +12,13 @@ test('marketing pages, static assets, health and security headers', async (t) =>
   const c = new Client(app.base);
   const home = await c.get('/');
   assert.equal(home.status, 200);
-  assert.match(home.text, /Without paying per voter/);
+  assert.match(home.text, /Know what to build next/);
+  assert.doesNotMatch(home.text, /See pricing|\$19|\$49|\$249/);
   assert.match(home.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.equal(home.headers.get('x-frame-options'), 'DENY');
-  assert.match((await c.get('/pricing')).text, /\$249/);
+  const pricing = await c.get('/pricing');
+  assert.equal(pricing.status, 303);
+  assert.equal(pricing.location, '/');
   assert.equal((await c.get('/healthz')).json().ok, true);
   const widget = await c.get('/widget.js');
   assert.equal(widget.headers.get('access-control-allow-origin'), '*');
@@ -74,7 +77,7 @@ test('public board: post, duplicate check, vote toggle, comment, roadmap and cha
   const visitor = new Client(app.base);
   const board = await visitor.get(`/b/${ws.slug}`);
   assert.equal(board.status, 200);
-  assert.match(board.text, /Powered by Signalboard/);
+  assert.doesNotMatch(board.text, /Powered by Signalboard/);
   assert.ok(visitor.jar.has('sb_vid'), 'visitor cookie issued');
   const csrf = /name="_csrf" value="([^"]+)"/.exec(board.text)[1];
 
@@ -175,13 +178,7 @@ test('admin: manage posts, boards, changelog, settings and members', async (t) =
   const detail = await client.get(`${base}/posts/${post.id}`);
   assert.match(detail.text, /fan@example.com/);
 
-  // Plan limits surface as friendly errors.
-  const boardRes = await client.post(`${base}/boards`, { _csrf: csrf, name: 'Bugs' });
-  assert.match(flashOf(boardRes.location), /Upgrade to Pro/);
-  assert.match((await client.get(boardRes.location)).text, /Upgrade to Pro/);
-  assert.equal((await client.get(`${base}/export.csv`)).status, 402);
-
-  app.store.setPlan(ws.id, 'pro');
+  // Extra boards and CSV export are available without a paid plan.
   await client.post(`${base}/boards`, { _csrf: csrf, name: 'Bugs', description: 'Broken things' });
   assert.equal(app.store.listBoards(ws.id).length, 2);
   const csv = await client.get(`${base}/export.csv`);
@@ -234,7 +231,6 @@ test('non-owner admins cannot manage members or billing', async (t) => {
   const app = await startApp();
   t.after(app.close);
   const { ws } = await signup(app);
-  app.store.setPlan(ws.id, 'pro');
   const { client: admin } = await signup(app, { email: 'admin@example.com', name: 'Admin', workspace: '' });
   app.store.addMember(app.store.getWorkspace(ws.id), 'admin@example.com');
   const csrf = await admin.csrf(`/app/${ws.slug}/settings`);
@@ -249,10 +245,6 @@ test('API keys are shown once and the REST API works end to end', async (t) => {
   const { client, ws } = await signup(app);
   const base = `/app/${ws.slug}`;
   let csrf = await client.csrf(`${base}/settings`);
-  const denied = await client.post(`${base}/api-keys`, { _csrf: csrf, name: 'Zendesk' });
-  assert.match(flashOf(denied.location), /Business plan/);
-
-  app.store.setPlan(ws.id, 'business');
   await client.post(`${base}/api-keys`, { _csrf: csrf, name: 'Zendesk' });
   const page = await client.get(`${base}/settings`);
   const key = /<code>(sb_[A-Za-z0-9_-]+)<\/code>/.exec(page.text)?.[1];
@@ -298,9 +290,9 @@ test('API keys are shown once and the REST API works end to end', async (t) => {
   assert.equal((await api.request('DELETE', `/api/v1/posts/${p.id}`, { headers: auth })).json().deleted, true);
   assert.equal((await api.get(`/api/v1/posts/${p.id}`, { headers: auth })).status, 404);
 
-  // Downgrading cuts API access.
-  app.store.setPlan(ws.id, 'pro');
-  assert.equal((await api.get('/api/v1/posts', { headers: auth })).status, 402);
+  // Changing the stored plan name does not cut API access.
+  app.store.setPlan(ws.id, 'free');
+  assert.equal((await api.get('/api/v1/posts', { headers: auth })).status, 200);
   void csrf;
 });
 
@@ -308,8 +300,7 @@ test('signed identification verifies users and unlocks private boards', async (t
   const app = await startApp();
   t.after(app.close);
   const { ws } = await signup(app);
-  let workspace = app.store.setPlan(ws.id, 'business');
-  workspace = app.store.updateWorkspace(workspace, { isPublic: false });
+  let workspace = app.store.updateWorkspace(app.store.getWorkspace(ws.id), { isPublic: false });
   const sig = crypto.createHmac('sha256', workspace.identify_secret).update('dana@customer.com').digest('hex');
 
   const forged = new Client(app.base);
@@ -343,8 +334,8 @@ test('stripe checkout, portal and webhook', async (t) => {
   const { client, ws } = await signup(app);
   const base = `/app/${ws.slug}`;
   const settings = await client.get(`${base}/settings`);
-  assert.match(settings.text, /Upgrade to Pro, \$19\/mo/);
-  const csrf = /name="_csrf" value="([^"]+)"/.exec(settings.text)[1];
+  assert.doesNotMatch(settings.text, /Upgrade to Pro|\$19|\$49/);
+  const csrf = await client.csrf(`${base}/settings`);
   const checkout = await client.post(`${base}/billing/checkout`, { _csrf: csrf, plan: 'business' });
   assert.equal(checkout.location, 'https://checkout.stripe.com/c/pay/cs_test');
   assert.equal(calls[0].url, 'https://api.stripe.com/v1/checkout/sessions');
@@ -369,15 +360,16 @@ test('stripe checkout, portal and webhook', async (t) => {
   assert.equal(calls[1].body.get('customer'), 'cus_9');
 });
 
-test('self-hosted mode unlocks every feature and can close signups', async (t) => {
-  const app = await startApp({ selfHosted: true, allowSignup: false });
+test('signups can be closed after the first account, and every feature is unlocked', async (t) => {
+  const app = await startApp({ allowSignup: false });
   t.after(app.close);
   const first = await signup(app); // first account is always allowed
   assert.equal((await first.client.post(`/app/${first.ws.slug}/boards`, { _csrf: await first.client.csrf(`/app/${first.ws.slug}/boards`), name: 'Bugs' })).status, 303);
   assert.equal(app.store.listBoards(first.ws.id).length, 2);
   const blocked = await new Client(app.base).post('/signup', { email: 'b@example.com', name: 'B', password: 'password123' });
   assert.equal(blocked.status, 403);
-  assert.match((await first.client.get(`/app/${first.ws.slug}/settings`)).text, /Self-hosted license/);
+  assert.match((await first.client.get(`/app/${first.ws.slug}/settings`)).text, /API keys/);
+  assert.doesNotMatch((await first.client.get(`/app/${first.ws.slug}/settings`)).text, /Upgrade to|\$19|\$49/);
 });
 
 test('rate limiting kicks in on repeated login attempts', async (t) => {

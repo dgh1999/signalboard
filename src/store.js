@@ -1,6 +1,6 @@
 import { tx } from './db.js';
 import { HttpError } from './http.js';
-import { PLANS, STATUS_IDS, CHANGELOG_TAGS, planFor, statusInfo } from './plans.js';
+import { PLANS, STATUS_IDS, CHANGELOG_TAGS, statusInfo } from './plans.js';
 import {
   hashPassword,
   verifyPassword,
@@ -175,10 +175,6 @@ export class Store {
     const user = this.findUserByEmail(email);
     if (!user) throw new HttpError(404, 'No Signalboard account uses that email. Ask them to sign up first.');
     if (this.membership(workspace.id, user.id)) throw new HttpError(409, 'That person is already a member.');
-    const limit = planFor(workspace, this.config).admins;
-    if (this.listMembers(workspace.id).length >= limit) {
-      throw new HttpError(402, `Your plan allows ${limit} admin${limit === 1 ? '' : 's'}. Upgrade to add more.`);
-    }
     this.q("INSERT INTO memberships (workspace_id, user_id, role) VALUES (?, ?, 'admin')").run(workspace.id, user.id);
     return user;
   }
@@ -194,10 +190,7 @@ export class Store {
     const nextName = name === undefined ? workspace.name : clean(name, 80);
     if (!nextName) throw new HttpError(422, 'Workspace name cannot be empty.');
     const color = accentColor && /^#[0-9a-fA-F]{6}$/.test(accentColor) ? accentColor : workspace.accent_color;
-    let pub = isPublic === undefined ? workspace.is_public : isPublic ? 1 : 0;
-    if (!pub && !planFor(workspace, this.config).privateBoard) {
-      throw new HttpError(402, 'Private boards are available on Pro and Business.');
-    }
+    const pub = isPublic === undefined ? workspace.is_public : isPublic ? 1 : 0;
     this.q('UPDATE workspaces SET name = ?, accent_color = ?, is_public = ? WHERE id = ?').run(nextName, color, pub, workspace.id);
     return this.getWorkspace(workspace.id);
   }
@@ -212,10 +205,6 @@ export class Store {
     this.q(
       'UPDATE workspaces SET plan = ?, stripe_customer_id = COALESCE(?, stripe_customer_id), stripe_subscription_id = COALESCE(?, stripe_subscription_id) WHERE id = ?',
     ).run(plan, customerId ?? null, subscriptionId ?? null, workspaceId);
-    if (plan === 'free') {
-      // Downgrade keeps data; only the private flag must fall back to public.
-      this.q('UPDATE workspaces SET is_public = 1 WHERE id = ?').run(workspaceId);
-    }
     return this.getWorkspace(workspaceId);
   }
 
@@ -244,9 +233,7 @@ export class Store {
   createBoard(workspace, { name, description }) {
     name = clean(name, 60);
     if (!name) throw new HttpError(422, 'Board name is required.');
-    const limit = planFor(workspace, this.config).boards;
     const count = this.q('SELECT COUNT(*) AS n FROM boards WHERE workspace_id = ?').get(workspace.id).n;
-    if (count >= limit) throw new HttpError(402, `Your plan includes ${limit} board. Upgrade to Pro for unlimited boards.`);
     let base = slugify(name) || 'board';
     let slug = base;
     for (let i = 2; this.getBoard(workspace.id, slug); i += 1) slug = `${base}-${i}`;
@@ -464,12 +451,12 @@ export class Store {
     );
   }
 
-  /** Change a post's status and email every voter who left an email (on plans with notifications). */
-  updatePostStatus(workspace, post, status) {
+  /** Change a post's status and email every voter who left an email. */
+  updatePostStatus(workspace, post, status, { notify = true } = {}) {
     if (!STATUS_IDS.includes(status)) throw new HttpError(422, 'Unknown status.');
     if (post.status === status) return post;
     this.q("UPDATE posts SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").run(status, post.id);
-    if (planFor(workspace, this.config).emailNotifications) {
+    if (notify) {
       const recipients = this.q(
         'SELECT DISTINCT v.email, v.name FROM votes vo JOIN voters v ON v.id = vo.voter_id WHERE vo.post_id = ? AND v.email IS NOT NULL',
       ).all(post.id);
@@ -611,7 +598,6 @@ export class Store {
   // ------------------------------------------------------------- API keys
 
   createApiKey(workspace, name) {
-    if (!planFor(workspace, this.config).api) throw new HttpError(402, 'The REST API is available on the Business plan.');
     const key = `sb_${randomToken(24)}`;
     this.q('INSERT INTO api_keys (workspace_id, name, prefix, key_hash) VALUES (?, ?, ?, ?)').run(workspace.id, clean(name, 60) || 'API key', key.slice(0, 10), sha256(key));
     return key;

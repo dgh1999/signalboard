@@ -28,7 +28,7 @@ const mailTimer = setInterval(async () => {
 }, 5000);
 
 server.listen(config.port, config.host, () => {
-  console.log(`Signalboard listening on ${config.baseUrl} (port ${config.port})${config.selfHosted ? ' [self-hosted: all features unlocked]' : ''}`);
+  console.log(`Signalboard listening on ${config.baseUrl} (port ${config.port})`);
 });
 
 function shutdown(signal) {

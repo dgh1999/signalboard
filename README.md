@@ -4,7 +4,7 @@ A free, self-hostable feedback board, public roadmap and changelog for software 
 
 Customers post ideas and vote. Your team triages, replies and changes status. The roadmap builds itself from those statuses, the changelog announces what shipped, and everyone who voted for an idea gets an email when it moves. It runs as one Node.js process with one SQLite file, so it is straightforward to run on your own server.
 
-It is free to use and self-host, with unlimited voters and commenters. Set `SELF_HOSTED=1` to unlock every feature on your own server.
+It is free to use and self-host, with unlimited voters and commenters. Every feature is unlocked; no paid plan or licence key is required.
 
 ![Public feedback board](docs/screenshots/board.png)
 
@@ -24,7 +24,7 @@ It is free to use and self-host, with unlimited voters and commenters. Set `SELF
 - **REST API:** create and update posts, add votes and comments, publish changelog entries, with hashed bearer keys.
 - **Team admin:** workspaces, multiple admins, and owner-only deletion.
 - **CSV export** with spreadsheet formula-injection protection.
-- **Self-hosted mode:** `SELF_HOSTED=1` unlocks every feature; `ALLOW_SIGNUP=0` closes signups after the first account.
+- **Close signups:** `ALLOW_SIGNUP=0` closes public registration after the first account.
 - **Security:** scrypt password hashing, hashed session and API tokens, CSRF on every write, strict CSP, clickjacking protection, auto-escaping templates, and rate limits on auth, public writes and the API.
 
 ## Tech stack
@@ -56,7 +56,7 @@ cp .env.example .env   # set APP_SECRET and BASE_URL
 docker compose up -d --build
 ```
 
-See [docs/DEPLOY.md](docs/DEPLOY.md) for hosting, email, optional billing and backups.
+See [docs/DEPLOY.md](docs/DEPLOY.md) for hosting, email and backups.
 
 ## Configuration
 
@@ -69,11 +69,10 @@ All configuration is via environment variables. See [.env.example](.env.example)
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Listen address. |
 | `DATABASE_PATH` | `./data/signalboard.db` | SQLite file (WAL mode). Back this up. |
 | `TRUST_PROXY` | `0` | Set to `1` behind a reverse proxy so rate limits use `X-Forwarded-For`. |
-| `SELF_HOSTED` | `0` | Set to `1` when self-hosting, to unlock every feature for every workspace. |
 | `ALLOW_SIGNUP` | `1` | `0` allows only the first account to sign up. |
 | `MAIL_TRANSPORT` | `log` | `log`, `resend` or `none`. |
 | `MAIL_FROM`, `RESEND_API_KEY` | | Sender and API key for Resend. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_BUSINESS` | | Optional. Only needed if you want billing on a multi-tenant install. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_BUSINESS` | | Optional. Unused on a normal install; features are never gated on a plan. |
 
 ## Embedding the widget
 
@@ -150,4 +149,4 @@ Early-stage MVP (v0.1). The core features above are implemented and covered by t
 
 ## Licence
 
-See [LICENSE.md](LICENSE.md).
+[MIT](LICENSE).

@@ -57,7 +57,7 @@ export function appPage(ctx, { title, body, workspace = null, active = '' }) {
     ${user
       ? html`<span class="muted small hide-sm">${user.email}</span>
         <form method="post" action="/logout" class="inline">${csrfField(ctx.csrf)}<button class="link">Log out</button></form>`
-      : html`<a href="/pricing">Pricing</a><a href="/login">Log in</a><a class="btn sm" href="/signup">Start free</a>`}
+      : html`<a href="/login">Log in</a><a class="btn sm" href="/signup">Sign up</a>`}
   </div>
   ${workspace ? html`<div class="wrap">${nav}</div>` : ''}
 </header>

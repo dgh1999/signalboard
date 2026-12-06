@@ -1,7 +1,7 @@
 import { HttpError } from '../http.js';
 import { SESSION_COOKIE } from '../constants.js';
 import { signupPage, loginPage, forgotPage, resetPage } from '../views/auth.js';
-import { landingPage, pricingPage } from '../views/marketing.js';
+import { landingPage } from '../views/marketing.js';
 
 function safeNext(next) {
   return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/app';
@@ -16,7 +16,7 @@ export function registerAuthRoutes(router, h) {
   };
 
   router.get('/', (ctx) => ctx.res.html(landingPage(ctx)));
-  router.get('/pricing', (ctx) => ctx.res.html(pricingPage(ctx)));
+  router.get('/pricing', (ctx) => ctx.res.redirect('/'));
 
   const signupAllowed = () => config.allowSignup || store.userCount() === 0;
 

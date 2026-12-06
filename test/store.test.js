@@ -49,20 +49,16 @@ test('workspaces: slug rules and default board', async () => {
   assert.throws(() => store.createWorkspace({ name: 'ab', ownerId: user.id }), /at least 3/);
 });
 
-test('plan limits: boards, admins and private boards', async () => {
+test('boards, admins and private boards are available on every workspace', async () => {
   const { store, ws } = await setup();
-  assert.throws(() => store.createBoard(ws, { name: 'Bugs' }), /Upgrade/);
-  assert.throws(() => store.updateWorkspace(ws, { isPublic: false }), /Pro/);
-  await store.createUser({ email: 'a@example.com', name: 'A', password: 'password123' });
-  assert.throws(() => store.addMember(ws, 'a@example.com'), /allows 1 admin/);
-  const pro = store.setPlan(ws.id, 'pro');
-  const bugs = store.createBoard(pro, { name: 'Bugs' });
+  const bugs = store.createBoard(ws, { name: 'Bugs' });
   assert.equal(bugs.slug, 'bugs');
-  assert.equal(store.createBoard(pro, { name: 'Bugs' }).slug, 'bugs-2');
-  store.addMember(pro, 'a@example.com');
+  assert.equal(store.createBoard(ws, { name: 'Bugs' }).slug, 'bugs-2');
+  await store.createUser({ email: 'a@example.com', name: 'A', password: 'password123' });
+  store.addMember(ws, 'a@example.com');
   assert.equal(store.listMembers(ws.id).length, 2);
-  assert.equal(store.updateWorkspace(pro, { isPublic: false }).is_public, 0);
-  assert.equal(store.setPlan(ws.id, 'free').is_public, 1, 'downgrade re-publishes the board');
+  assert.equal(store.updateWorkspace(ws, { isPublic: false }).is_public, 0);
+  assert.equal(store.setPlan(ws.id, 'free').is_public, 0, 'changing the stored plan name does not force the board public');
 });
 
 test('posts: author auto-votes, toggle vote, listing sorts and search', async () => {
@@ -133,23 +129,22 @@ test('merging posts combines votes without double counting', async () => {
   assert.throws(() => store.toggleVote(store.getPost(ws.id, dup.id), a), /merged/);
 });
 
-test('status change emails voters on paid plans only, and the outbox delivers', async () => {
+test('status change emails voters, and the outbox delivers', async () => {
   const { store, ws, board } = await setup();
   const v = store.voterByEmail(ws.id, 'fan@example.com', 'Fan');
   const anon = store.getOrCreateVisitor(ws.id, 'anon');
   let post = store.createPost(ws, { board, voter: v, title: 'Webhooks' });
   store.addVote(post.id, anon.id);
-  post = store.updatePostStatus(ws, post, 'planned');
+  post = store.updatePostStatus(ws, post, 'planned', { notify: false });
   assert.equal(post.status, 'planned');
-  assert.equal(store.pendingEmails().length, 0, 'free plan does not notify');
-  const pro = store.setPlan(ws.id, 'pro');
-  store.updatePostStatus(pro, post, 'done');
+  assert.equal(store.pendingEmails().length, 0, 'notifications can be skipped');
+  store.updatePostStatus(ws, post, 'done');
   const pending = store.pendingEmails();
   assert.equal(pending.length, 1);
   assert.equal(pending[0].to_email, 'fan@example.com');
   assert.match(pending[0].subject, /Shipped/);
   assert.match(pending[0].html, /https:\/\/fb\.example\.com\/b\/acme\/p\//);
-  assert.throws(() => store.updatePostStatus(pro, post, 'bogus'), /Unknown status/);
+  assert.throws(() => store.updatePostStatus(ws, post, 'bogus'), /Unknown status/);
 
   const sent = [];
   let fail = true;
@@ -193,11 +188,9 @@ test('comments, changelog and CSV export', async () => {
   assert.match(csv, /"line1\nline2, ""quoted"""/);
 });
 
-test('API keys require Business and authenticate by hash', async () => {
+test('API keys authenticate by hash', async () => {
   const { store, ws } = await setup();
-  assert.throws(() => store.createApiKey(ws, 'k'), /Business/);
-  const biz = store.setPlan(ws.id, 'business');
-  const key = store.createApiKey(biz, 'Zendesk');
+  const key = store.createApiKey(ws, 'Zendesk');
   assert.match(key, /^sb_/);
   assert.equal(store.workspaceForApiKey(key).id, ws.id);
   assert.equal(store.workspaceForApiKey('sb_wrong'), null);

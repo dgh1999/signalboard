@@ -1,5 +1,5 @@
 import { html, markdown, excerpt, timeAgo } from '../html.js';
-import { STATUSES, CHANGELOG_TAGS, PLANS } from '../plans.js';
+import { STATUSES, CHANGELOG_TAGS } from '../plans.js';
 import { appPage, statusBadge, csrfField } from './layout.js';
 
 export function workspacesPage(ctx, { workspaces, error }) {
@@ -9,7 +9,7 @@ export function workspacesPage(ctx, { workspaces, error }) {
     ${error ? html`<div class="flash err">${error}</div>` : ''}
     <div class="grid">
       ${workspaces.map(
-        (w) => html`<a class="card ws-card" href="/app/${w.slug}"><strong>${w.name}</strong><span class="muted small">/b/${w.slug} · ${PLANS[w.plan]?.name || w.plan}</span></a>`,
+        (w) => html`<a class="card ws-card" href="/app/${w.slug}"><strong>${w.name}</strong><span class="muted small">/b/${w.slug}</span></a>`,
       )}
       <form method="post" action="/app" class="card stack">
         ${csrfField(ctx.csrf)}
@@ -36,7 +36,7 @@ export function dashboardPage(ctx, { workspace, stats, posts, total, boards, fil
   const ws = workspace;
   const statusCounts = STATUSES.map((s) => ({ ...s, n: stats.byStatus[s.id] || 0 }));
   const body = html`
-  <div class="row between wrap-sm"><h1>${ws.name}</h1><span class="muted small">Plan: <strong>${plan.name}</strong></span></div>
+  <div class="row between wrap-sm"><h1>${ws.name}</h1></div>
   <div class="stats">
     <div class="stat card"><span class="n">${stats.posts}</span><span class="muted small">ideas</span></div>
     <div class="stat card"><span class="n">${stats.votes}</span><span class="muted small">votes</span></div>
@@ -53,7 +53,7 @@ export function dashboardPage(ctx, { workspace, stats, posts, total, boards, fil
     <input type="search" name="q" value="${filters.q || ''}" placeholder="Search" class="grow">
     <select name="board" data-autosubmit><option value="">All boards</option>${boards.map((b) => html`<option value="${b.slug}" ${filters.board === b.slug ? html`selected` : ''}>${b.name}</option>`)}</select>
     <select name="sort" data-autosubmit>${[['top', 'Most votes'], ['trending', 'Trending'], ['new', 'Newest']].map(([v, l]) => html`<option value="${v}" ${filters.sort === v ? html`selected` : ''}>${l}</option>`)}</select>
-    ${plan.csvExport ? html`<a class="btn ghost sm" href="/app/${ws.slug}/export.csv">Export CSV</a>` : ''}
+    <a class="btn ghost sm" href="/app/${ws.slug}/export.csv">Export CSV</a>
   </form>
   <table class="table posts-table">
     <thead><tr><th class="num">Votes</th><th>Idea</th><th>Board</th><th>Status</th><th class="hide-sm">Age</th></tr></thead>
@@ -119,7 +119,7 @@ export function adminPostPage(ctx, { workspace, post, comments, voters, boards, 
           ${csrfField(ctx.csrf)}
           <select name="status">${STATUSES.map((s) => html`<option value="${s.id}" ${post.status === s.id ? html`selected` : ''}>${s.label}</option>`)}</select>
           <button class="btn block">Update status</button>
-          <p class="muted small">Voters with an email are notified on Pro and Business.</p>
+          <p class="muted small">Voters with an email are notified when the status changes.</p>
         </form>
         <form method="post" action="${action('pin')}">${csrfField(ctx.csrf)}<input type="hidden" name="pinned" value="${post.pinned ? '0' : '1'}"><button class="btn ghost block">${post.pinned ? 'Unpin' : 'Pin to top'}</button></form>
       </section>
@@ -144,7 +144,7 @@ export function adminPostPage(ctx, { workspace, post, comments, voters, boards, 
 export function boardsPage(ctx, { workspace, boards, plan }) {
   const ws = workspace;
   const body = html`<h1>Boards</h1>
-  <p class="muted">Use boards to separate feature requests, bug reports or product areas. ${plan.boards === Infinity ? '' : html`Your plan includes ${plan.boards} board.`}</p>
+  <p class="muted">Use boards to separate feature requests, bug reports or product areas.</p>
   <div class="stack">
     ${boards.map(
       (b) => html`<div class="card row gap wrap-sm">
@@ -212,8 +212,7 @@ export function settingsPage(ctx, { workspace, plan, members, apiKeys, newKey, b
         ${csrfField(ctx.csrf)}
         <label>Workspace name<input name="name" value="${ws.name}" required maxlength="80"></label>
         <label>Accent colour<input type="color" name="accent_color" value="${ws.accent_color}"></label>
-        <label class="check"><input type="checkbox" name="is_public" value="1" ${ws.is_public ? html`checked` : ''} ${plan.privateBoard ? '' : html`disabled`}> Board is public ${plan.privateBoard ? '' : html`<span class="muted small">(private boards need Pro)</span>`}</label>
-        ${plan.privateBoard ? '' : html`<input type="hidden" name="is_public" value="1">`}
+        <label class="check"><input type="checkbox" name="is_public" value="1" ${ws.is_public ? html`checked` : ''}> Board is public</label>
         <button class="btn sm">Save</button>
       </form>
     </section>
@@ -226,20 +225,6 @@ export function settingsPage(ctx, { workspace, plan, members, apiKeys, newKey, b
     </section>
 
     <section class="card stack">
-      <h2 class="h3">Plan and billing</h2>
-      <p>Current plan: <strong>${plan.name}</strong>${plan.priceMonthly ? ` · $${plan.priceMonthly}/month` : ''}</p>
-      ${ctx.config.selfHosted
-        ? html`<p class="muted small">Self-hosted license: every feature is unlocked.</p>`
-        : billingEnabled && isOwner
-          ? html`<div class="row gap wrap-sm">
-              ${ws.plan !== 'pro' ? html`<form method="post" action="/app/${ws.slug}/billing/checkout">${csrfField(ctx.csrf)}<input type="hidden" name="plan" value="pro"><button class="btn sm">${ws.plan === 'business' ? 'Switch to' : 'Upgrade to'} Pro, $19/mo</button></form>` : ''}
-              ${ws.plan !== 'business' ? html`<form method="post" action="/app/${ws.slug}/billing/checkout">${csrfField(ctx.csrf)}<input type="hidden" name="plan" value="business"><button class="btn sm">Upgrade to Business, $49/mo</button></form>` : ''}
-              ${ws.stripe_customer_id ? html`<form method="post" action="/app/${ws.slug}/billing/portal">${csrfField(ctx.csrf)}<button class="btn ghost sm">Manage billing</button></form>` : ''}
-            </div>`
-          : html`<p class="muted small">${isOwner ? 'Billing is not configured on this server.' : 'Only the workspace owner can change the plan.'}</p>`}
-    </section>
-
-    <section class="card stack">
       <h2 class="h3">Team</h2>
       <ul class="plain-list">${members.map(
         (m) => html`<li class="row between"><span>${m.name} <span class="muted small">${m.email} · ${m.role}</span></span>
@@ -247,31 +232,27 @@ export function settingsPage(ctx, { workspace, plan, members, apiKeys, newKey, b
       )}</ul>
       ${isOwner
         ? html`<form method="post" action="/app/${ws.slug}/members" class="row gap wrap-sm">${csrfField(ctx.csrf)}<input type="email" name="email" required placeholder="teammate@company.com" class="grow"><button class="btn sm">Add admin</button></form>
-          <p class="muted small">Your plan allows ${plan.admins === Infinity ? 'unlimited' : plan.admins} admin${plan.admins === 1 ? '' : 's'}. Teammates need a Signalboard account first.</p>`
+          <p class="muted small">Teammates need a Signalboard account first.</p>`
         : ''}
     </section>
 
     <section class="card stack">
-      <h2 class="h3">User identification <span class="badge" style="--badge:#0f766e">Business</span></h2>
-      ${plan.identify
-        ? html`<p class="muted small">Sign each user's email with this secret so votes are tied to real accounts without a second login. Keep it on your server.</p>
-          <pre class="code">${ws.identify_secret}</pre>
-          <pre class="code">${identifyExample}</pre>
-          <form method="post" action="/app/${ws.slug}/settings/rotate-secret">${csrfField(ctx.csrf)}<button class="btn ghost sm">Rotate secret</button></form>`
-        : html`<p class="muted small">Upgrade to Business to identify logged-in users automatically.</p>`}
+      <h2 class="h3">User identification</h2>
+      <p class="muted small">Sign each user's email with this secret so votes are tied to real accounts without a second login. Keep it on your server.</p>
+      <pre class="code">${ws.identify_secret}</pre>
+      <pre class="code">${identifyExample}</pre>
+      <form method="post" action="/app/${ws.slug}/settings/rotate-secret">${csrfField(ctx.csrf)}<button class="btn ghost sm">Rotate secret</button></form>
     </section>
 
     <section class="card stack">
-      <h2 class="h3">API keys <span class="badge" style="--badge:#0f766e">Business</span></h2>
+      <h2 class="h3">API keys</h2>
       ${newKey ? html`<div class="flash ok">New key (copy it now, it will not be shown again): <code>${newKey}</code></div>` : ''}
-      ${plan.api
-        ? html`<ul class="plain-list">${apiKeys.map(
-            (k) => html`<li class="row between"><span>${k.name} <code>${k.prefix}…</code> <span class="muted small">${k.last_used_at ? `used ${timeAgo(k.last_used_at)}` : 'never used'}</span></span>
-              <form method="post" action="/app/${ws.slug}/api-keys/${k.id}/delete">${csrfField(ctx.csrf)}<button class="link danger small">Revoke</button></form></li>`,
-          )}</ul>
-          <form method="post" action="/app/${ws.slug}/api-keys" class="row gap">${csrfField(ctx.csrf)}<input name="name" placeholder="Key name, e.g. Zendesk" class="grow"><button class="btn sm">Create key</button></form>
-          <p class="muted small">See the API reference in the README. Authenticate with <code>Authorization: Bearer sb_…</code>.</p>`
-        : html`<p class="muted small">Upgrade to Business to use the REST API.</p>`}
+      <ul class="plain-list">${apiKeys.map(
+        (k) => html`<li class="row between"><span>${k.name} <code>${k.prefix}…</code> <span class="muted small">${k.last_used_at ? `used ${timeAgo(k.last_used_at)}` : 'never used'}</span></span>
+          <form method="post" action="/app/${ws.slug}/api-keys/${k.id}/delete">${csrfField(ctx.csrf)}<button class="link danger small">Revoke</button></form></li>`,
+      )}</ul>
+      <form method="post" action="/app/${ws.slug}/api-keys" class="row gap">${csrfField(ctx.csrf)}<input name="name" placeholder="Key name, e.g. Zendesk" class="grow"><button class="btn sm">Create key</button></form>
+      <p class="muted small">See the API reference in the README. Authenticate with <code>Authorization: Bearer sb_…</code>.</p>
     </section>
 
     ${isOwner

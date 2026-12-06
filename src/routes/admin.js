@@ -80,7 +80,6 @@ export function registerAdminRoutes(router, h) {
   });
 
   router.get('/app/:ws/export.csv', loadWs, (ctx) => {
-    if (!ctx.plan.csvExport) throw new HttpError(402, 'CSV export is available on Pro and Business.');
     ctx.res.text(store.exportCsv(ctx.workspace.id), 200, 'text/csv; charset=utf-8', {
       'Content-Disposition': `attachment; filename="${ctx.workspace.slug}-feedback.csv"`,
     });

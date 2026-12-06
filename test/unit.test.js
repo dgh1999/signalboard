@@ -85,9 +85,10 @@ test('stripe signatures verify, and reject tampering or stale timestamps', () =>
   assert.equal(verifyStripeSignature(payload, '', 'whsec_test'), false);
 });
 
-test('plans: self-hosted unlocks everything, unknown falls back to free', () => {
+test('plans: every feature is unlocked, with no plan or env var required', () => {
   assert.equal(planFor({ plan: 'nonsense' }, {}).id, 'free');
-  assert.equal(canUse({ plan: 'free' }, {}, 'api'), false);
+  assert.equal(canUse({ plan: 'free' }, {}, 'api'), true);
   assert.equal(canUse({ plan: 'business' }, {}, 'api'), true);
-  assert.equal(canUse({ plan: 'free' }, { selfHosted: true }, 'api'), true);
+  assert.equal(canUse({ plan: 'free' }, {}, 'csvExport'), true);
+  assert.equal(canUse({ plan: 'free' }, {}, 'privateBoard'), true);
 });

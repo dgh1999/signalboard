@@ -17,7 +17,6 @@ if (store.getWorkspaceBySlug('demo')) {
   process.exit(0);
 }
 let ws = store.createWorkspace({ name: 'Acme Analytics', slug: 'demo', ownerId: user.id });
-ws = store.setPlan(ws.id, 'pro');
 const features = store.listBoards(ws.id)[0];
 const bugs = store.createBoard(ws, { name: 'Bug reports', description: 'Something broken? Tell us here.' });
 
@@ -37,7 +36,7 @@ for (const [board, title, body, status, votes] of ideas) {
   let post = store.createPost(ws, { board, voter: people[votes % people.length], title, body });
   for (let i = 0; i < votes; i += 1) store.addVote(post.id, people[i].id);
   post = store.getPost(ws.id, post.id);
-  if (status !== 'open') store.updatePostStatus({ ...ws, plan: 'free' }, post, status);
+  if (status !== 'open') store.updatePostStatus(ws, post, status, { notify: false });
 }
 const dark = store.listPosts({ workspaceId: ws.id, q: 'Dark mode' }).posts[0];
 store.addComment(dark, { voter: people[2], body: 'Yes please, my eyes will thank you.' });

@@ -1,7 +1,7 @@
 {
   "name": "signalboard",
   "version": "0.1.0",
-  "description": "Self-hostable customer feedback board, public roadmap and changelog with flat pricing.",
+  "description": "Free, self-hostable customer feedback board, public roadmap and changelog.",
   "type": "module",
   "main": "src/server.js",
   "engines": {
@@ -13,6 +13,6 @@
     "seed": "node --disable-warning=ExperimentalWarning scripts/seed.js",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\""
   },
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "MIT",
   "private": true
 }

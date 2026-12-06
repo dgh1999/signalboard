@@ -1,7 +1,7 @@
 /*!
  * Signalboard feedback widget.
  * <script src="https://your-host/widget.js" data-workspace="your-slug" async></script>
- * Optional: data-email, data-name, data-signature (signed identification, Business plan),
+ * Optional: data-email, data-name, data-signature (signed identification),
  *           data-position="left|right", data-label="Feedback", data-button="false" (open via window.Signalboard.open()).
  */
 (function () {

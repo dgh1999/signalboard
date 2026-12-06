@@ -8,7 +8,8 @@ import { safeEqual } from './security.js';
  */
 
 export function billingEnabled(config) {
-  return Boolean(!config.selfHosted && config.stripe.secretKey && config.stripe.prices.pro);
+  // Optional and off by default. Features are never gated on a plan.
+  return Boolean(config.stripe.secretKey && config.stripe.prices.pro);
 }
 
 function formEncode(obj, prefix = '', out = new URLSearchParams()) {
